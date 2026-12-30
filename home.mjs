@@ -3,6 +3,7 @@ const partners = [
   ["/assets/apexium.jpg", "Apexium", 1600, 800],
   ["/assets/third-partner.jpg", "Partner logo", 1536, 1024]
 ];
+const workplaceVideo = '/assets/kling_20261218_VIDEO_Create_a_1_93_0.mp4';
 
 const deliverySteps = [
   ["Understand", "We understand your business, identify challenges and define the right solution."],
@@ -10,7 +11,7 @@ const deliverySteps = [
   ["Evolve", "We deploy, monitor and continuously improve solutions as your business grows."]
 ];
 
-const faqGroups = [
+const faqGroups = product => [
   {
     label: "PROJECTS & SCOPE",
     entries: [
@@ -24,7 +25,7 @@ const faqGroups = [
     entries: [
       ["What are AGENTRIXS’s three service areas?","AI & Intelligent Automation; Software & Product Engineering; and Product Design & Engineering Support."],
       ["Can you work with our existing software?","Yes. AGENTRIXS can assess existing systems and discuss integrations, improvements, maintenance or a new build around them."],
-      ["What is the status of AI Caller?","AI Caller is in private beta. Product capabilities and details are being verified."]
+      [`What is the status of ${product.name}?`, `${product.name} is in ${product.availability}. ${product.summary}`]
     ]
   },
   {
@@ -37,7 +38,7 @@ const faqGroups = [
   }
 ];
 
-export function renderHome(escapeHtml) {
+export function renderHome(escapeHtml, product) {
   const partnerCards = partners.map(([image, name, width, height]) => `
     <li class="partner-logo">
       <img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" width="${width}" height="${height}" loading="lazy">
@@ -46,7 +47,7 @@ export function renderHome(escapeHtml) {
   const steps = deliverySteps.map(([title, description]) => `
      <article class="delivery-step"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(description)}</p></article>`).join('');
 
-  const faqs = faqGroups.map(({ label, entries }) => `
+  const faqs = faqGroups(product).map(({ label, entries }) => `
     <div class="faq-group-label">${escapeHtml(label)}</div>${entries.map(([question, answer]) => `
     <details>
       <summary>${escapeHtml(question)}<span aria-hidden="true">&#65291;</span></summary>
@@ -57,9 +58,7 @@ export function renderHome(escapeHtml) {
 <section class="hero" id="main-content">
   <div class="hero-art" aria-hidden="true">
     <img class="hero-poster" src="/assets/workplace-poster.svg" alt="" fetchpriority="high">
-    <video class="hero-video" autoplay muted loop playsinline preload="metadata" poster="/assets/workplace-poster.svg" data-bg-video aria-hidden="true" tabindex="-1">
-      <source src="/assets/kling_20261218_VIDEO_Create_a_1_93_0.mp4" type="video/mp4">
-    </video>
+    <video class="hero-video" muted loop playsinline preload="none" data-video-src="${workplaceVideo}" aria-hidden="true" tabindex="-1"></video>
     <div class="hero-overlay"></div>
     <div class="hero-grid"></div>
   </div>
@@ -85,7 +84,7 @@ export function renderHome(escapeHtml) {
     <a class="who-link" href="/about/">Get to know AGENTRIXS <span aria-hidden="true">↗</span></a>
     <ul class="capability-strip" aria-label="How we work"><li>AI-first engineering</li><li>End-to-end development</li><li>Global delivery from India</li></ul>
   </div>
-  <figure class="who-media"><video muted loop playsinline preload="none" poster="/assets/workplace-poster.svg" data-bg-video aria-label="Workplace footage illustrating collaborative technology work"><source src="/assets/kling_20261218_VIDEO_Create_a_1_93_0.mp4" type="video/mp4"></video><figcaption>Technology, shaped around people and the work they do.</figcaption></figure>
+  <figure class="who-media"><video muted loop playsinline preload="none" poster="/assets/workplace-poster.svg" data-video-src="${workplaceVideo}" aria-label="Workplace footage illustrating collaborative technology work"></video><figcaption>Technology, shaped around people and the work they do.</figcaption></figure>
 </section>
  <section class="build-showcase transition-section" aria-labelledby="build-title">
    <div class="transition-heading"><h2 id="build-title">Three ways to move <em>forward.</em></h2></div>
@@ -94,7 +93,7 @@ export function renderHome(escapeHtml) {
  </section>
 <section class="product-showcase" aria-labelledby="products-title">
   <div class="product-showcase-heading"><span class="section-kicker">OUR PRODUCTS</span><div><h2 id="products-title">An idea, taking <em>shape.</em></h2><p>AGENTRIXS products begin with practical needs and grow through careful engineering.</p></div></div>
-  <article class="caller-feature"><div class="caller-feature-copy"><span class="product-status"><i></i> PRIVATE BETA</span><h3>AI Caller</h3><p>AI Caller is in private beta. Product capabilities and use cases are being verified.</p><a class="caller-details" href="/products/voice/">Explore AI Caller <span aria-hidden="true">↗</span></a></div><div class="caller-concept" role="img" aria-label="Concept interface preview, not a live product screen"><div class="concept-window"><div class="concept-titlebar"><i></i><i></i><i></i><span>AI CALLER / INTERFACE CONCEPT</span></div><div class="concept-content"><span class="concept-overline">PRODUCT CONCEPT · NOT A LIVE SCREEN</span><div class="concept-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="concept-baseline"><span>AGENTRIXS / PRIVATE BETA</span><span>CONCEPT PREVIEW</span></div></div></div></div></article>
+  <article class="caller-feature"><div class="caller-feature-copy"><span class="product-status"><i></i> ${escapeHtml(product.availability.toUpperCase())}</span><h3>${escapeHtml(product.name)}</h3><p>${escapeHtml(product.name)} is in ${escapeHtml(product.availability)}. ${escapeHtml(product.summary)}</p><a class="caller-details" href="${escapeHtml(product.path)}">Explore ${escapeHtml(product.name)} <span aria-hidden="true">↗</span></a></div><div class="caller-concept" role="img" aria-label="Concept interface preview, not a live product screen"><div class="concept-window"><div class="concept-titlebar"><i></i><i></i><i></i><span>${escapeHtml(product.name.toUpperCase())} / INTERFACE CONCEPT</span></div><div class="concept-content"><span class="concept-overline">PRODUCT CONCEPT · NOT A LIVE SCREEN</span><div class="concept-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="concept-baseline"><span>AGENTRIXS / ${escapeHtml(product.availability.toUpperCase())}</span><span>CONCEPT PREVIEW</span></div></div></div></div></article>
 </section>
 
 <section class="faq section" aria-labelledby="home-faq-title">

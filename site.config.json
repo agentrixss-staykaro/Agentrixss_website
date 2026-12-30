@@ -13,6 +13,17 @@
     "linkedinUrl": "",
     "instagramUrl": "",
     "githubUrl": "",
-    "businessEmail": "agentrixss@gmail.com"
+    "businessEmail": "agentriss@gmail.com",
+    "businessPhone": "+917013987868",
+    "businessPhoneDisplay": "+91 7013987868"
+  },
+  "products": {
+    "aiCaller": {
+      "name": "AI Caller",
+      "path": "/products/voice/",
+      "availability": "private beta",
+      "summary": "Product capabilities and use cases are being verified.",
+      "reviewBy": "2027-03-30"
+    }
   }
 }

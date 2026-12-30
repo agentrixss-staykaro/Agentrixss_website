@@ -1,18 +1,33 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { renderHome } from './home.mjs';
+import { renderContact } from './contact.mjs';
 
 const out = join(process.cwd(), 'dist');
 const config = JSON.parse(await readFile('site.config.json', 'utf8'));
-const suppliedBase = (process.env.SITE_URL || '').trim();
+const product = config.products.aiCaller;
+const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+const suppliedBase = process.env.SITE_URL?.trim() ||
+  (process.env.VERCEL_ENV === 'production' && productionHost ? `https://${productionHost}` : '');
+const analyticsId = (process.env.GA4_MEASUREMENT_ID || '').trim();
+if (analyticsId && !/^G-[A-Z0-9]+$/.test(analyticsId)) throw new Error('Use a valid GA4_MEASUREMENT_ID.');
 let base = '';
 if (suppliedBase) {
   const parsed = new URL(suppliedBase);
   if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('SITE_URL must use http or https.');
-  if (parsed.pathname !== '/' || parsed.search || parsed.hash) throw new Error('SITE_URL must be the approved site origin, without a path, query, or fragment.');
+  if (parsed.pathname !== '/' || parsed.search || parsed.hash || parsed.username || parsed.password) throw new Error('SITE_URL must be the approved site origin, without credentials, a path, query, or fragment.');
   base = parsed.origin;
 }
-const routes = JSON.parse(await readFile('routes.json', 'utf8'));
+const productTokens = {
+  productName: product.name,
+  productPath: product.path,
+  productAvailability: product.availability,
+  productSummary: product.summary
+};
+const routes = JSON.parse(await readFile('routes.json', 'utf8'), (_, value) =>
+  typeof value === 'string' ? value.replace(/\{(product\w+)\}/g, (token, key) => productTokens[key] ?? token) : value
+);
+const demoKinds = new Set(['login', 'forgot', 'dashboard']);
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 
@@ -44,6 +59,7 @@ function renderFooter() {
       <address>
         CIN: ${escapeHtml(config.footer.cin)}<br>
         Registered Office: ${escapeHtml(config.footer.address)}${config.footer.officeAddress ? `<br>Office: ${escapeHtml(config.footer.officeAddress)}` : ''}${email ? `<br>Email: <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>` : ''}
+        <br>Phone: <a href="tel:${escapeHtml(connect.businessPhone)}">${escapeHtml(connect.businessPhoneDisplay)}</a>
       </address>
     </div>
     <nav class="site-footer-columns" aria-label="Footer navigation">
@@ -58,10 +74,6 @@ function renderFooter() {
     <nav aria-label="Legal and page controls"><a href="/privacy-policy/">Privacy</a><a href="/terms/">Terms</a><a href="/refund-policy/">Refund Policy</a><a href="/contact/">Contact</a><a href="#top">Back to Top <span aria-hidden="true">↑</span></a></nav>
   </div>
 </footer>`;
-}
-function renderContactForm() {
-  const email = escapeHtml(config.connect.businessEmail);
-  return `<section class="contact-layout"><div class="contact-side"><div class="contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3.5 6.5h17v11h-17z"/><path d="m4 7 8 6 8-6"/></svg></div><span class="section-kicker">PROJECT ENQUIRY</span><h1>Contact us</h1><p>We are always looking for ways to make technology more useful. Tell us about the product, challenge or workflow you want to move forward.</p><div class="contact-detail"><span>PROJECT ENQUIRIES</span><p>Tell us about your project, or email us at <a href="mailto:${email}">${email}</a>.</p></div><div class="map-visual" role="img" aria-label="Stylized world map representing AGENTRIXS international project work"><img src="/assets/world-map.svg" alt=""><span class="map-pin" aria-hidden="true"></span><span class="map-label">INDIA · WORKING EVERYWHERE</span></div></div><form class="demo-form" data-enquiry-email="${email}" onsubmit="return false"><svg class="scope-filter-defs" aria-hidden="true" focusable="false"><filter id="scope-goo-filter"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 18 -7" result="goo"/><feComposite in="SourceGraphic" in2="goo" operator="atop"/></filter></svg><div class="form-row"><label>Full name<input name="name" autocomplete="name" required></label><label>Email address<input name="email" type="email" autocomplete="email" required></label></div><div class="form-row"><label>Company<input name="company" autocomplete="organization" required></label><label>Country<input name="country" autocomplete="country-name" required></label></div><label>Service<select name="service" required><option value="">Choose a service</option><option>AI & Intelligent Automation</option><option>Software & Product Engineering</option><option>Product Design & Engineering Support</option></select></label><fieldset class="scope-fieldset"><legend>What kind of engagement do you have in mind?</legend><p class="scope-caption">Drag the image, use the arrow keys, or select a point.</p><div class="scope-slider" data-scope-slider><div class="scope-rail" aria-hidden="true"><span></span><span></span><span></span><span></span></div><div class="scope-goo" aria-hidden="true"><span class="scope-image-bubble"><img src="/assets/scope-product.svg" alt="" data-scope-image></span><i></i><i></i><i></i><b></b></div><input type="range" name="engagement" min="0" max="3" step="1" value="1" aria-label="Project engagement level" aria-valuetext="Product build"><output class="scope-value" data-scope-value>Product build</output></div><div class="scope-labels" aria-hidden="true"><span>Focused sprint</span><span>Product build</span><span>Connected systems</span><span>Ongoing engineering</span></div><input type="hidden" name="engagementLabel" value="Product build" data-scope-hidden></fieldset><label>Message<textarea name="description" rows="4" required minlength="20" placeholder="Tell us a little about your project."></textarea></label><div class="form-row"><label><span>Estimated budget <span class="optional">Optional</span></span><input type="number" name="budget" min="1" step="any" inputmode="decimal"></label><label>Currency<select name="currency"><option value="INR">INR (&#8377;)</option><option value="USD">USD ($)</option><option value="EUR">EUR (&euro;)</option><option value="GBP">GBP (&pound;)</option></select></label></div><label>Timeline <span class="optional">Optional</span><select name="timeline"><option value="">Choose a timeframe</option><option>As soon as possible</option><option>Within 1–3 months</option><option>Within 3–6 months</option><option>Flexible</option></select></label><label class="consent"><input type="checkbox" name="consent" required><span>I agree that AGENTRIXS may use this information to discuss the enquiry. <a href="/privacy-policy/">Privacy notice</a></span></label><div class="form-submit"><button class="button dark" type="submit">Open email draft <span aria-hidden="true">&#8599;</span></button><p class="form-help">Review and send the draft from your email app.</p><noscript><p>Email us directly at <a href="mailto:${email}">${email}</a>.</p></noscript><p data-form-status role="status" aria-live="polite"></p></div></form></section>`;
 }
 function renderLogin() {
   return `<section class="demo-access">
@@ -146,23 +158,70 @@ function renderServicesIntro(route) {
 }
 
 function renderStandardMain(route) {
+  if (route.kind === 'contact') return renderContact(route, config, routes, escapeHtml);
   const cards = route.sections.map(([title, text, href], index) => `
     <a class="route-item" href="${href}"><span class="number">${String(index + 1).padStart(2, '0')}</span><div><h2>${escapeHtml(title)}</h2><p>${escapeHtml(text)}</p></div><span class="route-arrow" aria-hidden="true">↗</span></a>`).join('');
   const action = route.kind === 'login' ? ['/dashboard-preview/', 'Open dashboard preview'] : route.kind === 'forgot' ? ['/login/', 'Back to demo login'] : ['/contact/', 'Start a project'];
-  const pageFeature = route.kind === 'contact' ? renderContactForm() : route.kind === 'login' ? renderLogin() : route.kind === 'forgot' ? renderForgotPassword() : route.kind === 'dashboard' ? renderDashboard() : '';
+  const pageFeature = route.kind === 'login' ? renderLogin() : route.kind === 'forgot' ? renderForgotPassword() : route.kind === 'dashboard' ? renderDashboard() : '';
   const serviceFaq = route.path.startsWith('/services/') && route.path !== '/services/' ? renderServiceFaq(route) : '';
   const intro = route.kind === 'services' ? renderServicesIntro(route) : `<section class="route-hero"><p class="eyebrow"><i></i> ${escapeHtml(route.eyebrow)}</p><h1>${escapeHtml(route.heading)}</h1><p class="lede">${escapeHtml(route.body)}</p><div class="actions"><a class="button dark" href="${action[0]}">${escapeHtml(action[1])} <span aria-hidden="true">↗</span></a><a class="text-link" href="/services/">Explore services <span aria-hidden="true">↗</span></a></div></section>`;
-  return `<main id="main-content" class="${route.kind === 'contact' ? 'contact-page' : ''}">${intro}${pageFeature}<section class="route-content"><div class="section-kicker">${escapeHtml(route.title.toUpperCase())} / DETAILS</div><div class="route-items">${cards}</div></section>${serviceFaq}</main>`;
+  return `<main id="main-content">${intro}${pageFeature}<section class="route-content"><div class="section-kicker">${escapeHtml(route.title.toUpperCase())} / DETAILS</div><div class="route-items">${cards}</div></section>${serviceFaq}</main>`;
 }
-function renderPage({ path, title, description, socialDescription = description, main }) {
-  const companyName = escapeHtml(config.companyName);
-  const schema = {
-    '@context': 'https://schema.org',
+function pageSchema(page) {
+  const pageType = { '/about/': 'AboutPage', '/contact/': 'ContactPage' }[page.path] || 'WebPage';
+  const organization = {
     '@type': 'Organization',
+    ...(base ? { '@id': base + '/#organization', url: base + '/' } : {}),
     name: config.companyName,
-    description: `${config.positioning}.`,
-    knowsAbout: ['AI automation', 'software engineering', 'product development', 'technical support']
+    email: config.connect.businessEmail,
+    telephone: config.connect.businessPhone
   };
+  const website = {
+    '@type': 'WebSite',
+    ...(base ? { '@id': base + '/#website', url: base + '/' } : {}),
+    name: config.companyName,
+    publisher: base ? { '@id': organization['@id'] } : organization
+  };
+  const schema = {
+    '@type': pageType,
+    ...(base ? { '@id': base + page.path + '#webpage', url: base + page.path } : {}),
+    name: page.title,
+    description: page.description,
+    isPartOf: base ? { '@id': website['@id'] } : website
+  };
+  if (page.service) schema.mainEntity = {
+    '@type': 'Service',
+    name: page.service,
+    description: page.description,
+    provider: base ? { '@id': organization['@id'] } : organization,
+    ...(base ? { url: base + page.path } : {})
+  };
+  return { '@context': 'https://schema.org', '@graph': base ? [organization, website, schema] : [schema] };
+}
+
+function renderVerificationTags(path) {
+  if (path !== '/') return '';
+  return Object.entries({
+    'google-site-verification': process.env.GOOGLE_SITE_VERIFICATION,
+    'msvalidate.01': process.env.BING_SITE_VERIFICATION
+  }).filter(([, value]) => value?.trim())
+    .map(([name, value]) => `\n  <meta name="${name}" content="${escapeHtml(value.trim())}">`).join('');
+}
+
+function renderPage(page) {
+  const { path, title, description, socialDescription = description, main, noindex } = page;
+  const companyName = escapeHtml(config.companyName);
+  const analytics = base && analyticsId && !noindex ? `
+  <script async src="https://www.googletagmanager.com/gtag/js?id=${analyticsId}"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', '${analyticsId}', {
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false
+    });
+  </script>` : '';
   return `<!doctype html>
 <!-- Generated by npm run build. Edit home.mjs, build.mjs or routes.json. -->
 <html lang="en">
@@ -174,10 +233,15 @@ function renderPage({ path, title, description, socialDescription = description,
   <meta property="og:type" content="website">
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(socialDescription)}">
+  <meta property="og:site_name" content="${companyName}">${base ? `
+  <meta property="og:url" content="${escapeHtml(base + path)}">
+  <meta property="og:image" content="${escapeHtml(base)}/agentris_logo.jpeg">
+  <meta property="og:image:alt" content="${companyName} logo">` : ''}${noindex ? `
+  <meta name="robots" content="noindex, follow">` : ''}${renderVerificationTags(path)}
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/styles.css">
   <title>${escapeHtml(title)}</title>${base ? `
-  <link rel="canonical" href="${escapeHtml(base + path)}">` : ''}
+  <link rel="canonical" href="${escapeHtml(base + path)}">` : ''}${analytics}
 </head>
 <body id="top">
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -192,7 +256,7 @@ function renderPage({ path, title, description, socialDescription = description,
 ${main.replaceAll('AGENTRIXS', () => companyName)}
 ${renderFooter()}
 <script src="/main.js" defer></script>
-<script type="application/ld+json">${JSON.stringify(schema).replaceAll('<', '\\u003c')}</script>
+${noindex ? '' : `<script type="application/ld+json">${JSON.stringify(pageSchema(page)).replaceAll('<', '\\u003c')}</script>`}
 </body>
 </html>
 `;
@@ -204,12 +268,14 @@ const pages = [
     title: `${config.companyName} — Engineering intelligent solutions`,
     description: `${config.companyName} is an AI-first technology company and enterprise software engineering partner. We build intelligent automation, business software and digital products.`,
     socialDescription: 'AI-powered solutions, enterprise software and digital products for ambitious businesses.',
-    main: renderHome(escapeHtml)
+    main: renderHome(escapeHtml, product)
   },
   ...routes.map(route => ({
     path: route.path,
-    title: `${route.title.replaceAll('AGENTRIXS', () => config.companyName)} — ${config.companyName}`,
+    title: route.title.includes(config.companyName) ? route.title : `${route.title} — ${config.companyName}`,
     description: route.description.replaceAll('AGENTRIXS', () => config.companyName),
+    noindex: demoKinds.has(route.kind),
+    service: route.path.startsWith('/services/') && route.kind !== 'services' ? route.title : undefined,
     main: route.policy ? renderPolicy(route) : renderStandardMain(route)
   }))
 ];
@@ -222,12 +288,31 @@ await cp('styles.css', join(out, 'styles.css'));
 await cp('main.js', join(out, 'main.js'));
 await cp('agentris_logo.jpeg', join(out, 'agentris_logo.jpeg'));
 await cp('assets', join(out, 'assets'), { recursive: true });
-await cp('robots.txt', join(out, 'robots.txt'));
-await cp('llms.txt', join(out, 'llms.txt'));
+const robots = (await readFile('robots.txt', 'utf8')).trimEnd();
+await writeFile(join(out, 'robots.txt'), `${robots}${base ? `\n\nSitemap: ${base}/sitemap.xml` : ''}\n`);
+const [services, products, about, contact] = ['/services/', '/products/', '/about/', '/contact/']
+  .map(path => routes.find(route => route.path === path));
+function discoveryLink(name, path, description) {
+  return `- [${name}](${base}${path}): ${description}`;
+}
+const discovery = [
+  `# ${config.companyName}`,
+  `> ${config.companyName} is an ${config.positioning}.`,
+  about.body,
+  '## Services',
+  ...services.sections.map(([name, description, path]) => discoveryLink(name, path, description)),
+  '## Products',
+  ...products.sections.map(([name, description, path]) => discoveryLink(name, path, description)),
+  '## Company and contact',
+  discoveryLink(about.title, about.path, about.description),
+  discoveryLink(contact.title, contact.path, contact.description),
+  `- Email: ${config.connect.businessEmail}`,
+  `- Phone: ${config.connect.businessPhoneDisplay}`
+];
+await writeFile(join(out, 'llms.txt'), `${discovery.join('\n\n')}\n`);
 if (base) {
-  const urls = ['/', ...routes.map(route => route.path)];
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url => `  <url><loc>${base}${url}</loc></url>`).join('\n')}\n</urlset>\n`;
+  const publicPages = pages.filter(page => !page.noindex);
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${publicPages.map(page => `  <url><loc>${escapeHtml(base + page.path)}</loc></url>`).join('\n')}\n</urlset>\n`;
   await writeFile(join(out, 'sitemap.xml'), xml);
-  await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\n# GPTBot policy awaits company approval.\nSitemap: ${base}/sitemap.xml\n`);
 }
 console.log(`Built ${routes.length + 1} static pages in dist/${base ? ' Sitemap and canonicals configured.' : ' Set SITE_URL to generate canonical URLs and sitemap.xml.'}`);

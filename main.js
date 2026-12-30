@@ -18,17 +18,22 @@ document.addEventListener('keydown', event => {
 const year = document.querySelector('#year');
 if (year) year.textContent = new Date().getFullYear();
 
-const backgroundVideos = [...document.querySelectorAll('[data-bg-video]')];
+const backgroundVideos = [...document.querySelectorAll('[data-video-src]')];
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const observesVideos = 'IntersectionObserver' in window;
 function syncBackgroundVideo() {
   backgroundVideos.forEach(video => {
-    if (reducedMotion.matches || document.hidden || video.dataset.inView === 'false') video.pause();
-    else video.play().catch(() => {});
+    if (reducedMotion.matches || document.hidden || (observesVideos && video.dataset.inView !== 'true')) {
+      video.pause();
+      return;
+    }
+    if (!video.hasAttribute('src')) video.src = video.dataset.videoSrc;
+    video.play().catch(() => {});
   });
 }
 reducedMotion.addEventListener?.('change', syncBackgroundVideo);
 document.addEventListener('visibilitychange', syncBackgroundVideo);
-if ('IntersectionObserver' in window) {
+if (observesVideos) {
   const videoObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => { entry.target.dataset.inView = String(entry.isIntersecting); });
     syncBackgroundVideo();
@@ -48,45 +53,47 @@ if (partnerLogos && 'IntersectionObserver' in window && !reducedMotion.matches) 
 }
 
 document.querySelectorAll('[data-enquiry-email]').forEach(form => {
-  const slider = form.querySelector('[data-scope-slider]');
-  const scopeNames = ['Focused sprint', 'Product build', 'Connected systems', 'Ongoing engineering'];
-  const scopeImages = ['/assets/scope-focused.svg', '/assets/scope-product.svg', '/assets/scope-connected.svg', '/assets/scope-ongoing.svg'];
-  const setScope = () => {
-    if (!slider) return;
-    const range = slider.querySelector('input[type="range"]');
-    const name = scopeNames[Number(range.value)] || scopeNames[0];
-    range.setAttribute('aria-valuetext', name);
-    slider.style.setProperty('--scope-x', `${(Number(range.value) / (scopeNames.length - 1)) * 100}%`);
-    slider.querySelector('[data-scope-value]').value = name;
-    slider.querySelector('[data-scope-image]').src = scopeImages[Number(range.value)] || scopeImages[0];
-    form.querySelector('[data-scope-hidden]').value = name;
-  };
-  slider?.querySelector('input[type="range"]')?.addEventListener('input', setScope);
-  form.addEventListener('reset', () => queueMicrotask(setScope));
-  setScope();
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (!form.reportValidity()) return;
     const enquiry = new FormData(form);
-    const budget = enquiry.get('budget');
-    const timeline = enquiry.get('timeline');
-    const subject = 'AGENTRIXS project enquiry';
+    const value = field => String(enquiry.get(field) || '').trim();
+    const status = form.querySelector('[data-form-status]');
+    const emptyField = [
+      ['name', 'your full name'],
+      ['country', 'your country'],
+      ['description', 'a project description']
+    ].find(([field]) => !value(field));
+    if (emptyField) {
+      const [field, label] = emptyField;
+      status.textContent = `Enter ${label} to continue.`;
+      form.elements.namedItem(field).focus();
+      return;
+    }
+    const phone = value('phone');
+    const dialCode = value('dialCode');
+    const phoneNumber = phone && dialCode && !phone.startsWith('+') ? `${dialCode} ${phone}` : phone;
+    const subject = form.dataset.enquirySubject;
     const body = [
-      `Name: ${enquiry.get('name')}`,
-      `Email: ${enquiry.get('email')}`,
-      `Company: ${enquiry.get('company')}`,
-      `Country: ${enquiry.get('country')}`,
-      `Service: ${enquiry.get('service')}`,
-      `Engagement: ${enquiry.get('engagementLabel')}`,
-      ...(budget ? [`Estimated budget: ${enquiry.get('currency')} ${budget}`] : []),
-      ...(timeline ? [`Timeline: ${timeline}`] : []),
-      '',
-      String(enquiry.get('description')).trim()
-    ].join('\r\n');
-    form.querySelector('[data-form-status]').textContent =
-      `If the draft does not open, send your enquiry to ${form.dataset.enquiryEmail}.`;
+      ['Name', value('name')],
+      ['Business email', value('email')],
+      ['Company', value('company')],
+      ['Country', value('country')],
+      ['Phone / WhatsApp', phoneNumber],
+      ['Service', value('service')],
+      ['Engagement', value('engagement')],
+      ['Estimated budget', value('budget')],
+      ['Timeline', value('timeline')],
+      ['Website', value('website')],
+      ['Contact consent', value('consent') ? 'Yes' : '']
+    ].filter(([, fieldValue]) => fieldValue)
+      .map(([label, fieldValue]) => `${label}: ${fieldValue}`)
+      .concat('', value('description'))
+      .join('\r\n');
+    status.textContent = `If the draft does not open, send your enquiry to ${form.dataset.enquiryEmail}.`;
+    window.gtag?.('event', 'enquiry_draft_open');
     window.location.href = `mailto:${form.dataset.enquiryEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   });
+  form.querySelector('button[type="submit"]').disabled = false;
 });
 
 document.querySelectorAll('[data-demo-reset]').forEach(form => {

@@ -2,7 +2,7 @@
 
 This workspace contains a dependency-free static site generator. Pages are emitted as HTML files so each route has meaningful content and metadata in its initial response; page content does not depend on client-side route replacement.
 
-Edit `home.mjs` for the homepage and partner list, `build.mjs` for shared layouts and page templates, and `routes.json` for route copy and policies. Browser interactions live in `main.js`. Run the build after editing source files to regenerate the HTML in `dist/`. VS Code Live Server is configured to serve `dist/`.
+Edit `home.mjs` for the homepage and partner list, `build.mjs` for shared layouts, `contact.mjs` for the enquiry page, and `routes.json` for route copy and policies. Update business contact details and AI Caller availability in `site.config.json`. Browser interactions live in `main.js`. VS Code Live Server is configured to serve `dist/`.
 
 ## Build
 
@@ -12,20 +12,21 @@ Requires Node.js 18 or later.
 npm run build
 ```
 
-The site is generated into `dist/`. Set `SITE_URL` to the approved public origin before a production build to emit absolute canonical URLs, `sitemap.xml`, and the matching sitemap entry in `robots.txt`:
+The build generates `dist/` and runs automated SEO checks. Set `SITE_URL` to the approved public origin to include absolute canonical URLs, Open Graph URLs, and `sitemap.xml`. A Vercel production build falls back to Vercel's production domain when the system environment variables are exposed:
 
 ```sh
 SITE_URL=https://approved-domain.example npm run build
 ```
 
-Deploy the contents of `dist/` to a static host that serves each directory's `index.html` for its trailing-slash route.
+Vercel serves `dist/` and normalizes page URLs to a trailing slash. For another static host, serve each directory's `index.html` at its trailing-slash URL, redirect alternate forms to that URL, and return HTTP 404 for unknown pages.
 
-## Launch inputs still needed
+## Launch and discovery
 
-- Approved company domain, for canonical URLs and sitemap generation.
-- The supplied workplace video runs as a muted looping homepage background; the original SVG artwork is its poster/fallback.
-- Approved contact address and working enquiry/beta registration handling. This static prototype does not collect or submit personal data.
-- Verified AI Caller feature, integration, use-case, screenshot, and beta registration information.
-- Approved legal copy, final identity, and deployment/analytics settings.
+- Verify the production property in [Google Search Console](https://support.google.com/webmasters/answer/9008080) and [Bing Webmaster Tools](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b), then submit the production sitemap. Set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` to the respective tag values when using HTML verification.
+- Set `GA4_MEASUREMENT_ID` after approving the measurement property and configuring the applicable consent settings. Verify page views and referrals, and disable enhanced automatic form interaction measurement for this site. The custom `enquiry_draft_open` event carries no form values and measures intent. Confirmed enquiries can be counted in the inbox.
+- Run `npm run check:seo -- https://your-production-domain.example` after launch to check public URLs, metadata, asset responses, the sitemap, 404 handling and the contact redirect. The live check sends crawler user-agent headers. Also verify real crawler access in the search consoles and your hosting security logs.
+- Use the search consoles to monitor indexed pages, impressions and clicks. Review organic and identifiable AI referrals in analytics. Review IndexNow when publishing or changing pages frequently enough to benefit from change notifications.
+- Keep public profiles and product documentation aligned with `site.config.json`. Review AI Caller availability by its configured review date and update the approved status in one place. The build uses it for the product pages, homepage and supplemental `llms.txt`.
+- The enquiry form and consultation link prepare email drafts. A server-side inbox or scheduling integration would require an approved provider.
 
-GPTBot is disallowed in `robots.txt` pending a company decision. OAI-SearchBot and ChatGPT-User are allowed, independently of GPTBot.
+`robots.txt` allows public crawling, including Googlebot and Bingbot. It explicitly allows OAI-SearchBot and ChatGPT-User and retains the existing GPTBot training opt-out pending a company decision. See [OpenAI's crawler guidance](https://developers.openai.com/api/docs/bots).

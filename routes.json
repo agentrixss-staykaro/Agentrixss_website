@@ -102,39 +102,34 @@
   {
     "path": "/products/",
     "title": "Products",
-    "description": "Explore AGENTRIXS proprietary products, including AI Caller, currently in private beta.",
+    "description": "Explore AGENTRIXS products, including {productName}, currently in {productAvailability}.",
     "eyebrow": "PRODUCTS",
     "heading": "Products built from real needs.",
-    "body": "Our product portfolio is growing. AI Caller is currently in private beta. Additional product information will be shared when its approved name and details are ready.",
+    "body": "{productName} is currently in {productAvailability}.",
     "sections": [
       [
-        "AI Caller · Private beta",
-        "An AGENTRIXS product in private beta. Product capabilities, integrations and use cases are being verified.",
-        "/products/voice/"
-      ],
-      [
-        "More to come",
-        "A second product is under review. Its name, verified features and availability are pending approval.",
-        "/contact/"
+        "{productName} · {productAvailability}",
+        "{productSummary}",
+        "{productPath}"
       ]
     ]
   },
   {
-    "path": "/products/voice/",
-    "title": "AI Caller · Private beta",
-    "description": "Learn about AI Caller, an AGENTRIXS product in private beta.",
-    "eyebrow": "AGENTRIXS PRODUCT / PRIVATE BETA",
-    "heading": "A new way to think about voice workflows.",
-    "body": "AI Caller is an AGENTRIXS product in private beta. Product capabilities, integrations and use cases are being verified; contact AGENTRIXS to express interest. No feature or performance claims are made here.",
+    "path": "{productPath}",
+    "title": "{productName}",
+    "description": "{productName} is an AGENTRIXS product in {productAvailability}.",
+    "eyebrow": "AGENTRIXS PRODUCT",
+    "heading": "{productName}",
+    "body": "{productName} is an AGENTRIXS product in {productAvailability}. {productSummary}",
     "sections": [
       [
         "Availability",
-        "Private beta · Registration and product details are being coordinated directly.",
+        "{productAvailability}. Contact AGENTRIXS to ask about access.",
         "/contact/"
       ],
       [
-        "Interested in the beta?",
-        "Send a project enquiry and mention AI Caller private beta.",
+        "Ask about {productName}",
+        "Send a project enquiry and mention {productName}.",
         "/contact/"
       ]
     ]
@@ -162,17 +157,11 @@
   {
     "path": "/contact/",
     "title": "Contact AGENTRIXS",
-    "description": "Start a business project enquiry with AGENTRIXS.",
-    "eyebrow": "START A CONVERSATION",
-    "heading": "Tell us what you’re working on.",
-    "body": "Tell us about your project. The enquiry form prepares an email draft you can review and send.",
-    "sections": [
-      [
-        "Prefer to explore first?",
-        "Review our three services or see what we can share about AI Caller private beta.",
-        "/services/"
-      ]
-    ],
+    "description": "Contact AGENTRIXS for AI automation, enterprise software and digital product projects. Start a project enquiry or request a consultation.",
+    "eyebrow": "LET’S BUILD SOMETHING",
+    "heading": "Have a business challenge?",
+    "headingAccent": "Let’s solve it.",
+    "body": "From AI automation and intelligent agents to enterprise software and digital products, we’re ready to understand your requirements and help you move forward.",
     "kind": "contact"
   },
   {
